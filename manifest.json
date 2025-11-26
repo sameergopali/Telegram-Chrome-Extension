@@ -1,0 +1,39 @@
+{
+    "manifest_version": 3,
+    "name": "Telegram Worker Interceptor",
+    "version": "1.0.0",
+    "description": "Intercepts and modifies Web Workers in Telegram Web",
+    "permissions": [
+        "webRequest",
+        "storage",
+        "declarativeNetRequest"
+    ],
+    "host_permissions": [
+        "*://web.telegram.org/*",
+        "*://*.telegram.org/*"
+    ],
+    "content_scripts": [
+        {
+            "matches": [
+                "*://web.telegram.org/*",
+                "*://*.telegram.org/*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "run_at": "document_start",
+            "all_frames": true
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "injected.js"
+            ],
+            "matches": [
+                "*://web.telegram.org/*",
+                "*://*.telegram.org/*"
+            ]
+        }
+    ]
+}
