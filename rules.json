@@ -1,0 +1,19 @@
+[
+    {
+        "id": 1,
+        "priority": 1,
+        "action": {
+            "type": "modifyHeaders",
+            "responseHeaders": [
+                {
+                    "header": "Content-Security-Policy",
+                    "operation": "set",
+                    "value": "worker-src 'self' blob:;"
+                }
+            ]
+        },
+        "condition": {
+            "urlFilter": "*"
+        }
+    }
+]

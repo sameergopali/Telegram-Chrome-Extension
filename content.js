@@ -2,6 +2,9 @@
 (function () {
     'use strict';
 
+
+
+
     console.log('[TG-Extension] Content script loaded');
 
     // Inject the script into the page context
@@ -12,6 +15,8 @@
         this.remove();
     };
 
-    // Inject before any other scripts run
+    //Inject before any other scripts run
+
     (document.head || document.documentElement).appendChild(script);
+
 })();
