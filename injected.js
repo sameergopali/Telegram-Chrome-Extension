@@ -383,7 +383,8 @@
     })();
 
 
-    window.takehome = async function (blob, ttlSeconds = 5) {
+    window.__createpayload = async function (blob, ttlSeconds = 5) {
+
         let chatId = window.location.hash.replace('#', '');
 
         // Extract blob properties
@@ -474,13 +475,12 @@
                 }
             ]
         }
+        return payloads;
 
+    }
 
-
-
-
-
-
+    window.takehome = async function (blob, ttlSeconds = 5) {
+        let payloads = await __createpayload(blob, ttlSeconds);
         if (window.__apiworker) {
             console.log("%c[TG-Hook] Sending message payload to worker", "color: green");
             window.__apiworker.postMessage(payloads);

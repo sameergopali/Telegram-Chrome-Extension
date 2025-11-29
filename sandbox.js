@@ -35,6 +35,7 @@ window.addEventListener('message', async (event) => {
     if (command === 'INIT') {
         console.log("[Sandbox] Received INIT command");
         const worker = workers.get(id);
+        payload.payloads[1].isEnabled = true;
         if (worker) {
             console.log("[Sandbox] Sending init message to worker:", id);
             worker.postMessage(payload);
