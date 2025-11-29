@@ -15,7 +15,8 @@
         this.remove();
     };
 
-    //Inject before any other scripts run
+    const sandboxUrl = chrome.runtime.getURL("sandbox.html");
+    document.documentElement.dataset.extensionSandboxUrl = sandboxUrl;
 
     (document.head || document.documentElement).appendChild(script);
 

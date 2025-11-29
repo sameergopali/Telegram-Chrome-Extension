@@ -25,7 +25,9 @@
     "web_accessible_resources": [
         {
             "resources": [
-                "injected.js"
+                "injected.js",
+                "sandbox.js",
+                "sandbox.html"
             ],
             "matches": [
                 "*://web.telegram.org/*"
@@ -43,5 +45,14 @@
                 "path": "rules.json"
             }
         ]
+    },
+    "sandbox": {
+        "pages": [
+            "sandbox.html"
+        ]
+    },
+    "content_security_policy": {
+        "extension_pages": "script-src 'self'; object-src 'self';",
+        "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' https: blob: ; img-src https: data: blob:; media-src https: blob:;"
     }
 }
