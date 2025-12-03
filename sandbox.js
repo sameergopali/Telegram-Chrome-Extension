@@ -1,20 +1,28 @@
+// ============================================================================
+// SANDBOX WORKER MANAGER
+// Manages Web Workers in a sandboxed iframe context
+// ============================================================================
+
 const workers = new Map();
 
-window.addEventListener('message', async (event) => {
-    const { command, id, payload } = event.data;
+// ============================================================================
+// MESSAGE HANDLERS
+// ============================================================================
 
-    // 1. Create a new Worker from the string code sent by the page
-    if (command === 'CREATE_WORKER') {
+const messageHandlers = {
+    /**
+     * Creates a new worker from provided code
+     */
+    CREATE_WORKER: (id, payload, event) => {
         try {
             const blob = new Blob([payload.code], { type: 'application/javascript' });
             const blobUrl = URL.createObjectURL(blob);
-
             const worker = new Worker(blobUrl);
+
             workers.set(id, worker);
+            console.log("[Sandbox] ✅ Worker created:", id);
 
-            console.log("[Sandbox] Worker started:", id);
-
-            // Forward messages from Worker -> Page
+            // Forward messages from Worker → Page
             worker.onmessage = (e) => {
                 event.source.postMessage({
                     command: 'WORKER_RESPONSE',
@@ -25,60 +33,126 @@ window.addEventListener('message', async (event) => {
 
             // Forward errors
             worker.onerror = (e) => {
-                console.error("[Sandbox] Worker Error:", e);
+                console.error("[Sandbox] ❌ Worker error:", e);
             };
 
         } catch (err) {
             console.error("[Sandbox] Failed to create worker:", err);
         }
-    }
-    if (command === 'INIT') {
-        console.log("[Sandbox] Received INIT command");
+    },
+
+    /**
+     * Initializes the worker with session data
+     */
+    INIT: (id, payload) => {
+        console.log("[Sandbox] 🚀 Initializing worker:", id);
         const worker = workers.get(id);
-        payload.payloads[1].isEnabled = true;
+
         if (worker) {
-            console.log("[Sandbox] Sending init message to worker:", id);
+            // Enable the second payload (if it exists)
+            if (payload.payloads && payload.payloads[1]) {
+                payload.payloads[1].isEnabled = true;
+            }
+
             worker.postMessage(payload);
+            console.log("[Sandbox] ✅ Init message sent");
+        } else {
+            console.error("[Sandbox] Worker not found:", id);
+        }
+    },
+
+    /**
+     * Sends a message to an existing worker
+     */
+    POST_MESSAGE: (id, payload) => {
+        const worker = workers.get(id);
+
+        if (!worker) {
+            console.error("[Sandbox] Worker not found:", id);
+            return;
+        }
+
+        console.log("[Sandbox] 📤 Sending message to worker:", id);
+
+        // Process payload to fix blob URLs if needed
+        const processedPayload = processBlobUrls(payload);
+
+        worker.postMessage(processedPayload);
+    },
+
+    /**
+     * Terminates a worker
+     */
+    TERMINATE: (id) => {
+        const worker = workers.get(id);
+
+        if (worker) {
+            worker.terminate();
+            workers.delete(id);
+            console.log("[Sandbox] 🛑 Worker terminated:", id);
+        } else {
+            console.error("[Sandbox] Worker not found:", id);
         }
     }
+};
 
-    // 2. Send a message to an existing worker
-    if (command === 'POST_MESSAGE') {
-        console.log("[Sandbox] Sending message to worker:", payload);
-        const worker = workers.get(id);
-        if (worker) {
-            console.log("[Sandbox] Worker found");
-            let finalPayload = payload;
+// ============================================================================
+// BLOB URL PROCESSING
+// ============================================================================
 
-            finalPayload.payloads.forEach(p => {
-                // Check if this is the sendMessage method containing an attachment
-                if (p.name === 'sendMessage' && p.args[0]) {
+/**
+ * Processes payloads to regenerate blob URLs in the sandbox context
+ * Telegram blob URLs from the main page are not accessible in the sandbox,
+ * so we need to create new URLs from the blob objects
+ */
+function processBlobUrls(payload) {
+    if (!payload.payloads) {
+        return payload;
+    }
 
-                    // Drill down to the attachment
+    payload.payloads.forEach(p => {
+        // Check if this is a sendMessage with an attachment
+        if (p.name === 'sendMessage' && p.args?.[0]?.attachment) {
+            const attachment = p.args[0].attachment;
 
-                    if (p.args[0].attachment) {
-                        console.log("[Sandbox] 🔄 Regenerating Blob URL for Sandbox Context...");
+            if (attachment.blob instanceof Blob) {
+                console.log("[Sandbox] 🔄 Regenerating blob URL for sandbox context");
 
-                        // Create a new URL valid inside THIS sandbox
-                        const newUrl = URL.createObjectURL(p.args[0].attachment.blob);
+                // Create a new URL valid inside this sandbox
+                const newUrl = URL.createObjectURL(attachment.blob);
 
-                        // Replace all references to the old main-page URL
-                        p.args[0].attachment.blobUrl = newUrl;
-                        p.args[0].attachment.previewBlobUrl = newUrl;
-                        p.args[0].attachment.compressedBlobUrl = newUrl;
+                // Replace all blob URL references
+                attachment.blobUrl = newUrl;
+                attachment.previewBlobUrl = newUrl;
+                attachment.compressedBlobUrl = newUrl;
 
-                        console.log("[Sandbox] New URL:", newUrl);
-                    }
-                }
-            });
-            console.log("[Sandbox] Sending message to worker:", finalPayload);
-            worker.postMessage(finalPayload);
+                console.log("[Sandbox] ✅ New blob URL:", newUrl);
+            }
         }
+    });
 
+    return payload;
+}
 
+// ============================================================================
+// MESSAGE LISTENER
+// ============================================================================
 
+window.addEventListener('message', async (event) => {
+    const { command, id, payload } = event.data;
 
+    if (!command) {
+        return;
+    }
+
+    // Route to appropriate handler
+    const handler = messageHandlers[command];
+
+    if (handler) {
+        handler(id, payload, event);
+    } else {
+        console.warn("[Sandbox] Unknown command:", command);
     }
 });
 
-
+console.log("[Sandbox] 🔧 Sandbox script loaded");

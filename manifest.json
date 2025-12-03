@@ -3,10 +3,7 @@
     "name": "Telegram Worker Interceptor",
     "version": "1.0.0",
     "description": "Intercepts and modifies Web Workers in Telegram Web",
-    "permissions": [
-        "declarativeNetRequest",
-        "declarativeNetRequestWithHostAccess"
-    ],
+    "permissions": [],
     "host_permissions": [
         "*://web.telegram.org/*"
     ],
@@ -36,15 +33,6 @@
     ],
     "background": {
         "service_worker": "background.js"
-    },
-    "declarative_net_request": {
-        "rule_resources": [
-            {
-                "id": "ruleset_1",
-                "enabled": true,
-                "path": "rules.json"
-            }
-        ]
     },
     "sandbox": {
         "pages": [
